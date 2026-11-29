@@ -15,15 +15,22 @@ const config: Config = {
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    // Full compile: transpile-only emits a typeof guard per injected dependency that counts as an uncovered branch.
+    '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: { isolatedModules: false } }],
   },
   moduleNameMapper: pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',
     'apps/**/*.(t|j)s',
+    // Bootstrap and module wiring hold no logic and only run in e2e tests.
+    '!src/main.ts',
+    '!**/*.module.ts',
   ],
   coverageDirectory: './coverage',
+  coverageThreshold: {
+    global: { branches: 80, functions: 80, lines: 80, statements: 80 },
+  },
   testEnvironment: 'node',
 };
 
