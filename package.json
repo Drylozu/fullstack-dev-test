@@ -1,0 +1,14 @@
+{
+  "name": "fullstack-dev-test",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces",
+    "test:cov": "npm run test:cov --workspaces"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true
+  }
+}
