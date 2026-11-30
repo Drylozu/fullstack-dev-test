@@ -56,6 +56,18 @@ describe('Stock (e2e)', () => {
     await app.close();
   });
 
+  it('GET /api/v1/stock returns the stock of every seeded product', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/stock').expect(200);
+
+    const body = response.body as { productId: string; availableUnits: number }[];
+    for (const product of seedProducts) {
+      expect(body).toContainEqual({
+        productId: product.id,
+        availableUnits: expect.any(Number) as number,
+      });
+    }
+  });
+
   it('GET /api/v1/stock/:productId returns the stock of a seeded product', async () => {
     const product = seedProducts[0];
 
