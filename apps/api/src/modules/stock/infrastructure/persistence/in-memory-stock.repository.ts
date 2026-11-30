@@ -10,6 +10,10 @@ export class InMemoryStockRepository extends StockRepository {
     this.stockByProductId = new Map(stock.map((entry) => [entry.productId, entry]));
   }
 
+  async findAll(): Promise<Stock[]> {
+    return [...this.stockByProductId.values()];
+  }
+
   async findByProductId(productId: string): Promise<Stock | null> {
     return this.stockByProductId.get(productId) ?? null;
   }

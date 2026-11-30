@@ -14,13 +14,29 @@ import {
 } from '@nestjs/swagger';
 import { ApiErrorResponse } from '../../../../shared/http/api-error';
 import { GetStockUseCase } from '../../application/get-stock.use-case';
+import { ListStockUseCase } from '../../application/list-stock.use-case';
 import { Err } from '../../../../shared/result';
 import { StockResponse } from './stock.response';
 
 @ApiTags('stock')
 @Controller('stock')
 export class StockController {
-  constructor(private readonly getStock: GetStockUseCase) {}
+  constructor(
+    private readonly listStock: ListStockUseCase,
+    private readonly getStock: GetStockUseCase,
+  ) {}
+
+  // The product list shows every product's units with one request instead of one per card.
+  @Get()
+  @ApiOkResponse({ type: StockResponse, isArray: true })
+  async list(): Promise<StockResponse[]> {
+    const result = await this.listStock.execute();
+    if (!result.ok) {
+      throw toHttpException(result.error);
+    }
+
+    return result.value.map((stock) => new StockResponse(stock));
+  }
 
   @Get(':productId')
   @ApiOkResponse({ type: StockResponse })
