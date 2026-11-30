@@ -13,3 +13,5 @@ export const stockTable = pgTable(
   },
   (table) => [check('stock_available_units_not_negative', sql`${table.availableUnits} >= 0`)],
 );
+
+export type StockRow = typeof stockTable.$inferSelect;
