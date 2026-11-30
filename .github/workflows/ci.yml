@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, unit tests, builds and synth
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint --workspaces
+      - name: Unit tests with coverage
+        run: npm run test:cov --workspaces
+      - name: Build the API
+        run: npm run build -w api
+      - name: Build the web app
+        run: npm run build -w web
+      - name: Typecheck the infrastructure
+        run: npm run build -w infra
+      - name: Synthesize the CDK app
+        # A placeholder: the real payment gateway URL only matters for the deploy.
+        run: npm run synth -w infra -- --quiet -c paymentGatewayBaseUrl=https://payment-gateway.example.com
+
+  e2e:
+    name: API e2e tests
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: checkout
+          POSTGRES_PASSWORD: checkout
+          POSTGRES_DB: checkout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U checkout"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://checkout:checkout@localhost:5432/checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply the migrations
+        run: npm run db:migrate:deploy -w api
+      - name: Seed the products
+        run: npm run db:seed -w api
+      - name: Run the e2e tests
+        run: npm run test:e2e -w api
