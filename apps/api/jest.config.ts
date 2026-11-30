@@ -25,10 +25,9 @@ const config: Config = {
     '!**/*.module.ts',
     // Table definitions only run against Postgres, so the e2e tests cover them.
     '!src/modules/*/infrastructure/persistence/*.schema.ts',
-    // Runs Drizzle queries against Postgres and is covered by the e2e tests.
-    '!src/modules/products/infrastructure/persistence/drizzle-product.repository.ts',
-    // Runs the atomic reserve and release against Postgres and is covered by the e2e tests.
-    '!src/modules/stock/infrastructure/persistence/drizzle-stock.repository.ts',
+    // Drizzle repositories run their queries (the atomic reserve and settle among them) against
+    // Postgres, so the e2e tests cover them.
+    '!src/modules/*/infrastructure/persistence/drizzle-*.repository.ts',
     // Pool wiring and the seed script need a real database, covered by the e2e tests.
     '!src/database/**',
     // Builders and helpers that only support tests.
