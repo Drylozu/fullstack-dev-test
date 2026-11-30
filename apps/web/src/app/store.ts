@@ -1,13 +1,27 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
+import { paymentGatewayApi, redactCardDetails } from '../features/checkout/api/paymentGatewayApi';
+import {
+  createCheckoutPersistenceMiddleware,
+  loadCheckout,
+} from '../features/checkout/state/checkoutPersistence';
+import { checkoutSlice } from '../features/checkout/state/checkoutSlice';
 import { productsApi } from '../features/products/api/productsApi';
 
 export function makeStore() {
+  const restoredCheckout = loadCheckout();
   return configureStore({
     reducer: {
+      [checkoutSlice.reducerPath]: checkoutSlice.reducer,
       [productsApi.reducerPath]: productsApi.reducer,
+      [paymentGatewayApi.reducerPath]: paymentGatewayApi.reducer,
     },
-    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(productsApi.middleware),
+    preloadedState: restoredCheckout && { checkout: restoredCheckout },
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware()
+        .prepend(createCheckoutPersistenceMiddleware())
+        .concat(productsApi.middleware, paymentGatewayApi.middleware),
+    devTools: { actionSanitizer: redactCardDetails },
   });
 }
 

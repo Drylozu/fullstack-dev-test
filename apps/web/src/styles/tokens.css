@@ -15,6 +15,7 @@
   --color-danger: #b42318;
   --color-disabled-background: #e7e5ee;
   --color-disabled-text: #6b6980;
+  --color-backdrop: rgb(27 26 38 / 48%);
 
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;

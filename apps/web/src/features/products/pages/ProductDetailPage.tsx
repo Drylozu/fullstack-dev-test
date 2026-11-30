@@ -122,7 +122,7 @@ export function ProductDetailPage() {
             stock={stockQuery.currentData}
             hasStockError={stockQuery.isError}
           />
-          <BuyBar availability={availability} />
+          <BuyBar productId={product.id} availability={availability} />
         </>
       )}
     </Container>

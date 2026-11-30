@@ -9,7 +9,7 @@ npm workspaces with two apps under `apps/`:
 - `apps/api`: NestJS 12 backend (CommonJS, TypeScript, `nodenext` resolution). Listens on `PORT`, 3000 by default. Routes live under `/api/v1`, and Swagger UI is at `/api/docs`. Postgres runs from the root `docker-compose.yml` and is reached through Drizzle ORM with `pg`. `@nestjs/config` validates `PORT` and `DATABASE_URL` on startup (`src/config/environment.ts`), so the app doesn't start without `DATABASE_URL`. `apps/api/CLAUDE.md` loads `apps/api/AGENTS.md`, which covers Nest 12 specifics and first-party packages. Read it before adding backend dependencies.
 - `apps/web`: React 19 + Vite 8 frontend (ESM) for the Orby store. The dev server runs on port 5173. It uses Redux Toolkit with RTK Query for data and React Router in declarative mode only (`BrowserRouter`, `Routes`, `Route`, `Link`).
 
-The Vite dev server proxies `/api` to `http://localhost:3000`. The web app reads its API base URL from `VITE_API_BASE_URL` (default `/api/v1`), and `apps/web/src/shared/config/env.ts` is the only file that touches `import.meta.env`.
+The Vite dev server proxies `/api` to `http://localhost:3000`. The web app reads its API base URL from `VITE_API_BASE_URL` (default `/api/v1`) and the payment gateway settings from `VITE_PAYMENT_GATEWAY_BASE_URL` and `VITE_PAYMENT_GATEWAY_PUBLIC_KEY`, which have no default: the app throws on startup if either is missing. `apps/web/src/shared/config/env.ts` is the only file that touches `import.meta.env`.
 
 Dependencies install only into the root `node_modules`. Workspaces have none of their own, which is why `apps/web/vite.config.ts` points `cacheDir` there. Add packages from the root with `npm install <pkg> -w api` or `-w web`. New install scripts must be allowed in `allowScripts` in the root `package.json`.
 
@@ -92,12 +92,19 @@ apps/web/src/
 - Styles are CSS Modules. They use only the custom properties in `src/styles/tokens.css`: no literal colors, sizes or spacing. If a token is missing, ask for it instead of inventing a value in a component.
 - Layouts are mobile first and must not overflow horizontally at 375 px. Transitions sit inside `@media (prefers-reduced-motion: no-preference)`.
 - UI text is Spanish with tuteo, short and literal, without exclamation marks or emojis. Text lives in the component that uses it unless several places repeat it.
+- `features/checkout/` holds the card payment flow. `api/paymentGatewayApi.ts` is a separate RTK Query API that calls the payment gateway from the browser with the public key only; the gateway's raw response types stay inside that file. `domain/` has the pure card, delivery and form validators, `state/checkoutSlice.ts` the checkout state, and `state/checkoutPersistence.ts` saves it to `localStorage` through a listener middleware.
+- The checkout persists an allow list of fields (`toPersistedCheckout`) and validates what it reads back, because `localStorage` is untrusted input. The payment session (card and acceptance tokens) lives only in memory. The card number, CVC and expiry never enter Redux: they stay in the payment form's local state and are gone when the modal closes. `redactCardDetails` hides the tokenization arguments from Redux DevTools.
+- `src/test/setup.ts` adds a minimal `showModal`/`close`/Escape shim for `<dialog>`, because jsdom doesn't implement them, and clears `localStorage` after each test.
 
 ## Code style
 
 - Code explains itself through clear names for variables, functions and types.
 - Comments are one line and only appear when they must: the why behind a decision, a workaround, or an external constraint. No comments that restate the code, and no boilerplate JSDoc.
 - Both apps format with Prettier using the root `.prettierrc` (`singleQuote`, `trailingComma: all`, `printWidth: 100`). Linting uses oxlint in both apps. The API runs it type-aware, with `no-floating-promises` set to error.
+
+## Payment gateway confidentiality
+
+Never write the payment provider's name or links to its documentation anywhere: code, comments, tests, commits, READMEs or PR descriptions. Call it "payment gateway" in English and "pasarela de pagos" in Spanish. Its environment variables use the `PAYMENT_GATEWAY` prefix (`VITE_PAYMENT_GATEWAY_*` in the web app).
 
 ## Secrets
 

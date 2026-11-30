@@ -48,3 +48,12 @@ export const stockFixtures: Stock[] = [
 ];
 
 export const missingProductId = '00000000-0000-4000-8000-000000000000';
+
+export const acceptanceContractsFixture = {
+  termsToken: 'terms-acceptance-token',
+  termsUrl: 'https://payment-gateway.test/documents/terms.pdf',
+  personalDataToken: 'personal-data-acceptance-token',
+  personalDataUrl: 'https://payment-gateway.test/documents/personal-data.pdf',
+};
+
+export const cardTokenFixture = 'tok_test_card';
