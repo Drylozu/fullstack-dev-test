@@ -22,7 +22,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:deploy": "tsx --env-file-if-exists=.env src/database/migrate.ts",
-    "db:seed": "tsx --env-file-if-exists=.env src/database/seed.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/database/seed.ts",
+    "openapi:export": "nest build && node dist/openapi-export.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
