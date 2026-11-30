@@ -1,25 +1,17 @@
-import mastercardLogo from '../../assets/mastercard.svg';
-import visaLogo from '../../assets/visa.svg';
 import {
   detectCardBrand,
   formatCardNumber,
   formatCvc,
   formatExpiry,
   onlyDigits,
-  type CardBrand,
 } from '../../domain/card';
+import { CardBrandLogo } from '../MaskedCard/MaskedCard';
 import { TextField } from './FormFields';
 import styles from './PaymentModal.module.css';
 import { stringFieldProps, type PaymentForm } from './paymentFieldProps';
 
-const BRAND_LOGOS: Record<Exclude<CardBrand, 'unknown'>, { src: string; name: string }> = {
-  visa: { src: visaLogo, name: 'Visa' },
-  mastercard: { src: mastercardLogo, name: 'Mastercard' },
-};
-
 export function CardFields({ form }: { form: PaymentForm }) {
   const brand = detectCardBrand(onlyDigits(form.values.cardNumber));
-  const brandLogo = brand === 'unknown' ? undefined : BRAND_LOGOS[brand];
 
   return (
     <fieldset className={styles.section}>
@@ -29,7 +21,7 @@ export function CardFields({ form }: { form: PaymentForm }) {
         inputMode="numeric"
         autoComplete="cc-number"
         trailing={
-          brandLogo && <img src={brandLogo.src} alt={brandLogo.name} className={styles.brandLogo} />
+          brand !== 'unknown' && <CardBrandLogo brand={brand} className={styles.brandLogo} />
         }
         {...stringFieldProps(form, 'cardNumber', formatCardNumber)}
       />

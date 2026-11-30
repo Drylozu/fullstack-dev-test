@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
+import { checkoutApi } from '../features/checkout/api/checkoutApi';
 import { paymentGatewayApi, redactCardDetails } from '../features/checkout/api/paymentGatewayApi';
 import {
   createCheckoutPersistenceMiddleware,
@@ -15,12 +16,13 @@ export function makeStore() {
       [checkoutSlice.reducerPath]: checkoutSlice.reducer,
       [productsApi.reducerPath]: productsApi.reducer,
       [paymentGatewayApi.reducerPath]: paymentGatewayApi.reducer,
+      [checkoutApi.reducerPath]: checkoutApi.reducer,
     },
     preloadedState: restoredCheckout && { checkout: restoredCheckout },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware()
         .prepend(createCheckoutPersistenceMiddleware())
-        .concat(productsApi.middleware, paymentGatewayApi.middleware),
+        .concat(productsApi.middleware, paymentGatewayApi.middleware, checkoutApi.middleware),
     devTools: { actionSanitizer: redactCardDetails },
   });
 }

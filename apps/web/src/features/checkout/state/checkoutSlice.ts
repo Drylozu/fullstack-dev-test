@@ -37,6 +37,8 @@ export type PaymentDetails = {
   paymentSession: PaymentSession;
 };
 
+export type CheckoutDialog = 'payment' | 'summary';
+
 export const initialCheckoutState: CheckoutState = {
   step: 'idle',
   productId: null,
@@ -46,6 +48,12 @@ export const initialCheckoutState: CheckoutState = {
   card: null,
   paymentSession: null,
 };
+
+function leaveCheckout(state: CheckoutState) {
+  state.step = 'idle';
+  state.card = null;
+  state.paymentSession = null;
+}
 
 export const checkoutSlice = createSlice({
   name: 'checkout',
@@ -64,11 +72,18 @@ export const checkoutSlice = createSlice({
       state.card = payload.card;
       state.paymentSession = payload.paymentSession;
     },
-    checkoutClosed(state) {
-      state.step = 'idle';
+    paymentEditRequested(state) {
+      state.step = 'payment';
       state.card = null;
       state.paymentSession = null;
     },
+    // The step leaves 'summary' so a reload during the result never reopens the payment modal.
+    paymentSubmitted(state) {
+      state.step = 'idle';
+      state.paymentSession = null;
+    },
+    checkoutClosed: leaveCheckout,
+    checkoutCompleted: leaveCheckout,
     checkoutReset() {
       return initialCheckoutState;
     },
@@ -78,15 +93,33 @@ export const checkoutSlice = createSlice({
     selectCheckoutProductId: (checkout) => checkout.productId,
     selectCheckoutDelivery: (checkout) => checkout.delivery,
     selectCheckoutInstallments: (checkout) => checkout.installments,
+    selectCheckoutCard: (checkout) => checkout.card,
+    selectPaymentSession: (checkout) => checkout.paymentSession,
+    selectOpenCheckoutDialog: (checkout, productId: string): CheckoutDialog | null => {
+      if (checkout.productId !== productId) return null;
+      if (checkout.step === 'payment') return 'payment';
+      if (checkout.step === 'summary' && checkout.paymentSession) return 'summary';
+      return null;
+    },
   },
 });
 
-export const { checkoutStarted, paymentDetailsSubmitted, checkoutClosed, checkoutReset } =
-  checkoutSlice.actions;
+export const {
+  checkoutStarted,
+  paymentDetailsSubmitted,
+  paymentEditRequested,
+  paymentSubmitted,
+  checkoutClosed,
+  checkoutCompleted,
+  checkoutReset,
+} = checkoutSlice.actions;
 
 export const {
   selectCheckoutStep,
   selectCheckoutProductId,
   selectCheckoutDelivery,
   selectCheckoutInstallments,
+  selectCheckoutCard,
+  selectPaymentSession,
+  selectOpenCheckoutDialog,
 } = checkoutSlice.selectors;

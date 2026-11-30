@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../../app/store';
 import { Button } from '../../../../shared/ui/Button';
+import { CloseButton } from '../../../../shared/ui/CloseButton';
 import {
   useGetAcceptanceContractsQuery,
   useTokenizeCardMutation,
@@ -29,14 +30,6 @@ import { usePaymentForm } from './usePaymentForm';
 function focusField(form: HTMLFormElement | null, field: PaymentFieldName) {
   const element = form?.elements.namedItem(field);
   if (element instanceof HTMLElement) element.focus();
-}
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.closeIcon}>
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
 }
 
 export function PaymentModal() {
@@ -125,14 +118,7 @@ export function PaymentModal() {
         <h2 id={titleId} className={styles.title}>
           Pago con tarjeta
         </h2>
-        <button
-          type="button"
-          aria-label="Cerrar"
-          className={styles.closeButton}
-          onClick={() => dialogRef.current?.close()}
-        >
-          <CloseIcon />
-        </button>
+        <CloseButton onClick={() => dialogRef.current?.close()} />
       </header>
       <form ref={formRef} noValidate className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.body}>

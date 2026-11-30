@@ -2,11 +2,13 @@ import { useEffect, useId, useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
 import { Button } from '../../../shared/ui/Button';
 import { PaymentModal } from '../../checkout/components/PaymentModal/PaymentModal';
+import { PaymentSummary } from '../../checkout/components/PaymentSummary/PaymentSummary';
 import {
+  checkoutClosed,
   checkoutStarted,
-  selectCheckoutProductId,
-  selectCheckoutStep,
+  selectOpenCheckoutDialog,
 } from '../../checkout/state/checkoutSlice';
+import type { Product } from '../api/types';
 import styles from './BuyBar.module.css';
 
 export type PurchaseAvailability = 'checking' | 'available' | 'soldOut' | 'unknown';
@@ -19,25 +21,30 @@ const HELP_BY_AVAILABILITY: Record<PurchaseAvailability, string | null> = {
 };
 
 type BuyBarProps = {
-  productId: string;
+  product: Product;
   availability: PurchaseAvailability;
 };
 
-export function BuyBar({ productId, availability }: BuyBarProps) {
+export function BuyBar({ product, availability }: BuyBarProps) {
   const dispatch = useAppDispatch();
-  const checkoutStep = useAppSelector(selectCheckoutStep);
-  const checkoutProductId = useAppSelector(selectCheckoutProductId);
-  const isPaymentModalOpen = checkoutStep === 'payment' && checkoutProductId === productId;
+  const checkoutDialog = useAppSelector((state) => selectOpenCheckoutDialog(state, product.id));
+  const openDialog = availability === 'available' ? checkoutDialog : null;
+  const isCheckoutOpen = openDialog !== null;
   const payButtonRef = useRef<HTMLButtonElement>(null);
-  const wasPaymentModalOpen = useRef(isPaymentModalOpen);
+  const wasCheckoutOpen = useRef(isCheckoutOpen);
   const helpId = useId();
   const help = HELP_BY_AVAILABILITY[availability];
 
-  // The modal can open on its own after a reload, so the browser has no earlier focus to restore.
+  // The checkout can come back from a reload or stay open while the last unit sells.
   useEffect(() => {
-    if (wasPaymentModalOpen.current && !isPaymentModalOpen) payButtonRef.current?.focus();
-    wasPaymentModalOpen.current = isPaymentModalOpen;
-  }, [isPaymentModalOpen]);
+    if (availability === 'soldOut' && checkoutDialog) dispatch(checkoutClosed());
+  }, [availability, checkoutDialog, dispatch]);
+
+  // The checkout can open on its own after a reload, so the browser has no earlier focus to restore.
+  useEffect(() => {
+    if (wasCheckoutOpen.current && !isCheckoutOpen) payButtonRef.current?.focus();
+    wasCheckoutOpen.current = isCheckoutOpen;
+  }, [isCheckoutOpen]);
 
   return (
     <div className={styles.buyBar}>
@@ -46,7 +53,7 @@ export function BuyBar({ productId, availability }: BuyBarProps) {
         fullWidth
         disabled={availability !== 'available'}
         aria-describedby={help ? helpId : undefined}
-        onClick={() => dispatch(checkoutStarted(productId))}
+        onClick={() => dispatch(checkoutStarted(product.id))}
       >
         Pagar con tarjeta de crédito
       </Button>
@@ -55,7 +62,8 @@ export function BuyBar({ productId, availability }: BuyBarProps) {
           {help}
         </p>
       )}
-      {isPaymentModalOpen && <PaymentModal />}
+      {openDialog === 'payment' && <PaymentModal />}
+      {openDialog === 'summary' && <PaymentSummary product={product} />}
     </div>
   );
 }

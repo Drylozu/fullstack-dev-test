@@ -7,3 +7,7 @@ export const DEFAULT_INSTALLMENTS: Installments = 1;
 export function isInstallments(value: unknown): value is Installments {
   return (INSTALLMENT_OPTIONS as readonly unknown[]).includes(value);
 }
+
+export function formatInstallments(installments: Installments): string {
+  return installments === 1 ? '1 cuota (sin interés)' : `${installments} cuotas`;
+}
