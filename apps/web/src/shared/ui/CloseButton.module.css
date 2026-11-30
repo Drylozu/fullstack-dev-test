@@ -1,0 +1,32 @@
+.closeButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--space-12);
+  min-block-size: var(--space-12);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.closeButton:hover:not(:disabled) {
+  background-color: var(--color-surface);
+}
+
+.closeButton:disabled {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.icon {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: calc(var(--space-1) / 2);
+}

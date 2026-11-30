@@ -4,12 +4,21 @@ import { formatPrice } from '../../../shared/lib/formatPrice';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import type { Product } from '../api/types';
 import styles from './ProductCard.module.css';
+import { StockLabel } from './StockStatus';
 
 type ProductCardProps = {
   product: Product;
+  availableUnits: number | undefined;
+  isStockLoading: boolean;
 };
 
-export function ProductCard({ product }: ProductCardProps) {
+function CardStock({ availableUnits, isStockLoading }: Omit<ProductCardProps, 'product'>) {
+  if (availableUnits !== undefined) return <StockLabel availableUnits={availableUnits} />;
+  // Without the stock the card stays useful, and the product page explains the error.
+  return isStockLoading ? <Skeleton shape="shortLine" /> : null;
+}
+
+export function ProductCard({ product, availableUnits, isStockLoading }: ProductCardProps) {
   const { smallSrc } = buildImageSources(product.imageUrl);
 
   return (
@@ -26,6 +35,9 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className={styles.body}>
         <h2 className={styles.name}>{product.name}</h2>
         <p className={styles.price}>{formatPrice(product.priceInCents)}</p>
+        <div className={styles.stock}>
+          <CardStock availableUnits={availableUnits} isStockLoading={isStockLoading} />
+        </div>
       </div>
     </Link>
   );

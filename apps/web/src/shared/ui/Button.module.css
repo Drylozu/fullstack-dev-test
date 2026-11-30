@@ -7,6 +7,8 @@
   border-radius: var(--radius-md);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-base);
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 

@@ -1,0 +1,25 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-8) calc(var(--space-8) + env(safe-area-inset-bottom));
+}
+
+.notFoundTitle {
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+.storeLink {
+  color: var(--color-brand-strong);
+  font-weight: var(--font-weight-semibold);
+  text-underline-offset: var(--space-1);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: 100%;
+}

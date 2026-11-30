@@ -1,6 +1,6 @@
 # Orby web
 
-React 19 + Vite 8 frontend for the Orby store. It lists the products and shows a detail page with the stock and the buy bar. The buy bar opens the card payment modal, which tokenizes the card with the payment gateway and collects the delivery details.
+React 19 + Vite 8 frontend for the Orby store. It lists the products with their stock and shows a detail page with the stock and the buy bar. The buy bar opens the card payment modal, which tokenizes the card with the payment gateway and collects the delivery details. Then a summary sheet shows the quote from the API and sends the payment, and the result page at `/checkout/result/:transactionId` follows the transaction until it reaches a final status and goes back to the product.
 
 ## Run it
 

@@ -1,11 +1,13 @@
 import { Container } from '../../../shared/ui/Container';
 import { ErrorMessage } from '../../../shared/ui/ErrorMessage';
-import { useGetProductsQuery } from '../api/productsApi';
+import { useGetAllStockQuery, useGetProductsQuery } from '../api/productsApi';
 import { ProductGrid, ProductGridSkeleton } from '../components/ProductGrid';
 import styles from './ProductListPage.module.css';
 
 function ProductListContent() {
   const { data: products, isLoading, isError, refetch } = useGetProductsQuery();
+  // Stock changes between visits, so it is always fetched again instead of read from the cache.
+  const stockQuery = useGetAllStockQuery(undefined, { refetchOnMountOrArgChange: true });
 
   if (isLoading) {
     return <ProductGridSkeleton />;
@@ -18,7 +20,13 @@ function ProductListContent() {
       />
     );
   }
-  return <ProductGrid products={products} />;
+  return (
+    <ProductGrid
+      products={products}
+      stock={stockQuery.isError ? undefined : stockQuery.currentData}
+      isStockLoading={stockQuery.isLoading}
+    />
+  );
 }
 
 export function ProductListPage() {

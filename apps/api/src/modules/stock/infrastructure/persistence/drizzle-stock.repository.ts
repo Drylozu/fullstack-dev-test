@@ -14,6 +14,11 @@ export class DrizzleStockRepository extends StockRepository {
     super();
   }
 
+  async findAll(): Promise<Stock[]> {
+    const rows = await this.database.select().from(stockTable);
+    return rows.map(toStock);
+  }
+
   async findByProductId(productId: string): Promise<Stock | null> {
     const [row] = await this.database
       .select()

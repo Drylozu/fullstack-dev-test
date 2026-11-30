@@ -1,3 +1,4 @@
+import type { Transaction } from '../features/checkout/api/types';
 import type { Product, Stock } from '../features/products/api/types';
 
 export const laptop: Product = {
@@ -57,3 +58,41 @@ export const acceptanceContractsFixture = {
 };
 
 export const cardTokenFixture = 'tok_test_card';
+
+export const BASE_FEE_IN_CENTS = 300_000;
+export const DELIVERY_FEE_IN_CENTS = 1_000_000;
+
+export function quoteFor(product: Product) {
+  return {
+    productId: product.id,
+    quantity: 1,
+    productAmountInCents: product.priceInCents,
+    baseFeeInCents: BASE_FEE_IN_CENTS,
+    deliveryFeeInCents: DELIVERY_FEE_IN_CENTS,
+    totalInCents: product.priceInCents + BASE_FEE_IN_CENTS + DELIVERY_FEE_IN_CENTS,
+    currency: 'COP' as const,
+  };
+}
+
+export const transactionId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+
+export function aTransaction(overrides: Partial<Transaction> = {}): Transaction {
+  return {
+    id: transactionId,
+    reference: `ORBY-${transactionId}`,
+    status: 'PENDING',
+    ...quoteFor(keyboard),
+    productName: keyboard.name,
+    installments: 12,
+    cardBrand: 'visa',
+    cardLastFour: '4242',
+    delivery: {
+      fullName: 'Ana Pérez',
+      address: 'Calle 10 # 5-20',
+      city: 'Medellín',
+      department: 'Antioquia',
+    },
+    createdAt: '2026-11-30T15:04:05.000Z',
+    ...overrides,
+  };
+}

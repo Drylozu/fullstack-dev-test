@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
-import { headphones, laptop, productFixtures } from '../../../test/fixtures';
-import { productsUrl, serverError } from '../../../test/handlers';
+import { headphones, keyboard, laptop, monitor, productFixtures } from '../../../test/fixtures';
+import { allStockUrl, productsUrl, serverError } from '../../../test/handlers';
 import { renderApp } from '../../../test/renderApp';
 import { server } from '../../../test/server';
 
@@ -40,15 +40,37 @@ describe('ProductListPage', () => {
     expect(image).toHaveAttribute('height', '400');
   });
 
-  it('does not request the stock', async () => {
+  it.each([
+    [laptop.name, '12 disponibles'],
+    [headphones.name, 'Agotado'],
+    [monitor.name, '1 disponible'],
+    [keyboard.name, '25 disponibles'],
+  ])('shows the stock of %s', async (name, stockText) => {
+    renderApp('/');
+
+    const card = await screen.findByRole('link', { name: new RegExp(name) });
+    expect(await within(card).findByText(stockText)).toBeInTheDocument();
+  });
+
+  it('requests the stock of every card at once', async () => {
     const requestedUrls: string[] = [];
     server.events.on('request:start', ({ request }) => requestedUrls.push(request.url));
     renderApp('/');
 
-    await screen.findByRole('list');
+    await screen.findByText('12 disponibles');
 
-    expect(requestedUrls).toEqual([productsUrl]);
+    expect(requestedUrls.toSorted()).toEqual([productsUrl, allStockUrl].toSorted());
     server.events.removeAllListeners();
+  });
+
+  it('keeps the cards without the stock when the stock request fails', async () => {
+    server.use(http.get(allStockUrl, serverError));
+    renderApp('/');
+
+    const card = await screen.findByRole('link', { name: new RegExp(laptop.name) });
+    await waitFor(() => expect(card.querySelector('[aria-hidden="true"]')).toBeNull());
+    expect(within(card).queryByText(/disponible|Agotado/)).not.toBeInTheDocument();
+    expect(within(card).getByText(/3\.299\.900/)).toBeInTheDocument();
   });
 
   it('shows an error with a retry button that loads the products again', async () => {

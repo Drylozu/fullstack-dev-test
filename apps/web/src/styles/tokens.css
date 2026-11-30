@@ -47,6 +47,7 @@
 
   --layout-max-width: 64rem;
   --buy-bar-height: 5rem;
+  --sheet-max-block-size: 85dvh;
 
   --z-buy-bar: 10;
   --z-backdrop: 20;

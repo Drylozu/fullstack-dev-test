@@ -45,6 +45,14 @@
   font-weight: var(--font-weight-bold);
 }
 
+/* Keeps the line's height while the stock loads or when it is missing. */
+.stock {
+  display: flex;
+  align-items: center;
+  min-block-size: calc(var(--font-size-sm) * var(--line-height-base));
+  font-size: var(--font-size-sm);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .card {
     transition: transform var(--transition-fast);

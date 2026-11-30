@@ -1,10 +1,14 @@
 import {
   checkoutClosed,
+  checkoutCompleted,
   checkoutReset,
   checkoutSlice,
   checkoutStarted,
   initialCheckoutState,
   paymentDetailsSubmitted,
+  paymentEditRequested,
+  paymentSubmitted,
+  selectOpenCheckoutDialog,
   type CheckoutState,
   type PaymentDetails,
 } from './checkoutSlice';
@@ -89,7 +93,49 @@ describe('checkoutSlice', () => {
     });
   });
 
+  it('goes back to the payment step without the card when the shopper edits the data', () => {
+    expect(reducer(summaryState, paymentEditRequested())).toEqual({
+      ...summaryState,
+      step: 'payment',
+      card: null,
+      paymentSession: null,
+    });
+  });
+
+  it('forgets the payment session once the payment is sent', () => {
+    expect(reducer(summaryState, paymentSubmitted())).toEqual({
+      ...summaryState,
+      step: 'idle',
+      paymentSession: null,
+    });
+  });
+
+  it('completes the checkout, drops the card and keeps the delivery', () => {
+    const submittedState = reducer(summaryState, paymentSubmitted());
+
+    expect(reducer(submittedState, checkoutCompleted())).toEqual({
+      ...summaryState,
+      step: 'idle',
+      card: null,
+      paymentSession: null,
+    });
+  });
+
   it('resets everything', () => {
     expect(reducer(summaryState, checkoutReset())).toEqual(initialCheckoutState);
+  });
+});
+
+describe('selectOpenCheckoutDialog', () => {
+  const rootState = (checkout: CheckoutState) => ({ checkout });
+
+  it.each<[string, CheckoutState, string | null]>([
+    ['the payment modal', { ...summaryState, step: 'payment' }, 'payment'],
+    ['the summary', summaryState, 'summary'],
+    ['nothing for a summary without session', { ...summaryState, paymentSession: null }, null],
+    ['nothing when idle', { ...summaryState, step: 'idle' }, null],
+    ['nothing for another product', { ...summaryState, productId: 'product-2' }, null],
+  ])('opens %s', (_description, checkout, dialog) => {
+    expect(selectOpenCheckoutDialog(rootState(checkout), 'product-1')).toBe(dialog);
   });
 });
