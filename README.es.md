@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Drylozu/fullstack-dev-test/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Drylozu/fullstack-dev-test/actions/workflows/ci.yml)
 
-Orby es una tienda en línea pequeña con pago con tarjeta. Eliges un producto, pagas con tarjeta a través de la pasarela de pagos y ves el resultado en pantalla. El repo es un monorepo con npm workspaces: una SPA en React 19 (`apps/web`), una API en NestJS 12 (`apps/api`) sobre PostgreSQL y la infraestructura de AWS como código CDK (`infra`). Está desplegado en AWS, y cada push a `main` pasa por CI y se despliega solo.
+Orby es una tienda en línea pequeña con pago con tarjeta. El cliente elige un producto, paga con tarjeta a través de la pasarela de pagos y ve el resultado en pantalla. El repo es un monorepo con npm workspaces: una SPA en React 19 (`apps/web`), una API en NestJS 12 (`apps/api`) sobre PostgreSQL y la infraestructura de AWS como código CDK (`infra`). Está desplegado en AWS, y cada push a `main` pasa por CI y se despliega solo.
 
 ## Demo en vivo
 
@@ -13,7 +13,7 @@ La app corre en CloudFront, y la API sale por el mismo dominio:
 - App: https://d9tgt1jtfppaj.cloudfront.net
 - Swagger UI: https://d9tgt1jtfppaj.cloudfront.net/api/docs
 
-La pasarela de pagos está en modo sandbox, así que no se mueve dinero real. Pruébala con estas tarjetas:
+La pasarela de pagos está en modo sandbox, así que no se mueve dinero real. Para probar, están estas tarjetas:
 
 | Número de tarjeta            | Resultado |
 | ---------------------------- | --------- |
@@ -21,7 +21,7 @@ La pasarela de pagos está en modo sandbox, así que no se mueve dinero real. Pr
 | `4111 1111 1111 1111`        | Rechazada |
 | Cualquier otro número válido | Error     |
 
-Usa cualquier fecha de vencimiento futura y cualquier CVC de 3 dígitos.
+Funciona con cualquier fecha de vencimiento futura y cualquier CVC de 3 dígitos.
 
 ## Capturas
 
@@ -51,7 +51,7 @@ El checkout tiene cinco pasos, y cada uno es una ruta o un diálogo:
 4. **Resumen**: una hoja inferior sobre la página del producto muestra la tarjeta, la dirección y la cotización de la API: el producto, una tarifa base de $3.000, un envío de $10.000 y el total. Al pagar se crea la transacción.
 5. **Resultado** (`/checkout/result/:transactionId`): la página consulta la transacción cada 2 s mientras está en `PENDING`. Cuando llega a un estado final, muestra el resultado y vuelve al producto a los 10 s. Si sigue en `PENDING` después de 60 s, deja de consultar y muestra un botón para revisar de nuevo.
 
-El progreso sobrevive a una recarga. Un listener middleware de Redux guarda en `localStorage` (`orby:checkout:v1`) una lista blanca de campos: el paso, el producto, los datos de entrega, las cuotas y la marca de la tarjeta con sus últimos 4 dígitos. Al cargar, la app valida esos datos otra vez, porque `localStorage` es una entrada no confiable. Si recargas en el paso 3, el modal se abre de nuevo con los datos de entrega llenos. Si recargas en el paso 4, vuelves al paso 3 y escribes la tarjeta otra vez, porque el token de la tarjeta vive solo en memoria. La página de resultado no necesita almacenamiento, porque el id de la transacción está en la URL.
+El progreso sobrevive a una recarga. Un listener middleware de Redux guarda en `localStorage` (`orby:checkout:v1`) una lista blanca de campos: el paso, el producto, los datos de entrega, las cuotas y la marca de la tarjeta con sus últimos 4 dígitos. Al cargar, la app valida esos datos otra vez, porque `localStorage` es una entrada no confiable. Si la página se recarga en el paso 3, el modal se abre de nuevo con los datos de entrega llenos. Si se recarga en el paso 4, el checkout vuelve al paso 3 y hay que escribir la tarjeta otra vez, porque el token de la tarjeta vive solo en memoria. La página de resultado no necesita almacenamiento, porque el id de la transacción está en la URL.
 
 ## Stack y decisiones
 
@@ -244,7 +244,7 @@ Todos los errores tienen el mismo body. `code` es estable, así que el cliente p
 
 Además de los códigos de la tabla, cualquier endpoint puede responder 413 `PAYLOAD_TOO_LARGE` (body de más de 100 kb), 429 `TOO_MANY_REQUESTS` (límite de peticiones) y 500 `INTERNAL_ERROR`. Un error inesperado nunca muestra sus detalles.
 
-El contrato completo está en Swagger UI, en https://d9tgt1jtfppaj.cloudfront.net/api/docs. El mismo documento OpenAPI está en el repo en [`docs/openapi.json`](docs/openapi.json), y puedes importarlo en Postman (Import → File) para tener la colección lista. Se genera sin base de datos, con la misma función que sirve Swagger UI:
+El contrato completo está en Swagger UI, en https://d9tgt1jtfppaj.cloudfront.net/api/docs. El mismo documento OpenAPI está en el repo en [`docs/openapi.json`](docs/openapi.json), y se puede importar en Postman (Import → File) para tener la colección lista. Se genera sin base de datos, con la misma función que sirve Swagger UI:
 
 ```sh
 npm run openapi:export -w api
@@ -340,7 +340,7 @@ Los e2e corren la app real contra PostgreSQL, con el mismo `configureApp` de pro
 - El webhook con un checksum válido, un evento repetido y un checksum inválido.
 - El health check, los headers de helmet y el 429 del límite del checkout.
 
-Córrelos desde la raíz del repo:
+Para ejecutarlos, desde la raíz del repo:
 
 ```sh
 npm test                          # tests unitarios de todos los workspaces
@@ -352,42 +352,42 @@ npm run test:e2e -w api
 
 ## Correrlo en local
 
-Necesitas Node 24.9 o más reciente (la versión está en `.nvmrc`) y Docker. Estos son los pasos, desde la raíz del repo:
+Hace falta Node 24.9 o más reciente (la versión está en `.nvmrc`) y Docker. Estos son los pasos, desde la raíz del repo:
 
-1. Instala las dependencias:
+1. Para instalar las dependencias:
 
    ```sh
    npm ci
    ```
 
-2. Arranca PostgreSQL:
+2. Para arrancar PostgreSQL:
 
    ```sh
    docker compose up -d
    ```
 
-3. Crea los archivos de entorno a partir de los ejemplos y llénalos. `DATABASE_URL` usa las credenciales del servicio `db` de `docker-compose.yml`, y los valores de la pasarela de pagos salen de una cuenta de sandbox:
+3. Los archivos de entorno salen de los ejemplos y después se llenan con los valores. `DATABASE_URL` usa las credenciales del servicio `db` de `docker-compose.yml`, y los valores de la pasarela de pagos salen de una cuenta de sandbox:
 
    ```sh
    cp apps/api/.env.example apps/api/.env
    cp apps/web/.env.example apps/web/.env.local
    ```
 
-4. Aplica las migraciones y carga los 4 productos de prueba:
+4. Para aplicar las migraciones y cargar los 4 productos de prueba:
 
    ```sh
    npm run db:migrate -w api
    npm run db:seed -w api
    ```
 
-5. Arranca la API y la web, cada una en su terminal:
+5. Para correr la API y la web, cada una en su terminal:
 
    ```sh
    npm run start:dev -w api
    npm run dev -w web
    ```
 
-Después abre estas URLs:
+Con eso quedan estas URLs:
 
 | Qué        | URL                            |
 | ---------- | ------------------------------ |
@@ -406,7 +406,7 @@ El pipeline tiene dos workflows:
 1. `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`: lint, tests unitarios con cobertura, los e2e contra un servicio `postgres:17`, los tres builds y `cdk synth`.
 2. `.github/workflows/deploy.yml` corre después de un CI en verde sobre `main`. Asume el rol `orby-github-deploy` por OIDC, corre `cdk deploy Orby` (que construye y sube la imagen de la API), sube el build de la web a S3 e invalida CloudFront.
 
-Para borrar todo, destruye los tres stacks:
+Para borrar todo, se destruyen los tres stacks:
 
 ```sh
 npm run cdk -w infra -- destroy Orby OrbyPaymentGatewaySecret OrbyGithubOidc \

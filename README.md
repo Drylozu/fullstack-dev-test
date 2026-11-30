@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Drylozu/fullstack-dev-test/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Drylozu/fullstack-dev-test/actions/workflows/ci.yml)
 
-Orby is a small online store with a card checkout. You pick a product, pay with a card through the payment gateway and get the result on screen. The repo is an npm workspaces monorepo with a React 19 SPA (`apps/web`), a NestJS 12 API (`apps/api`) on PostgreSQL and the AWS infrastructure as CDK code (`infra`). It is deployed on AWS, and every push to `main` goes through CI and then deploys itself.
+Orby is a small online store with a card checkout. The customer picks a product, pays with a card through the payment gateway and sees the result on screen. The repo is an npm workspaces monorepo with a React 19 SPA (`apps/web`), a NestJS 12 API (`apps/api`) on PostgreSQL and the AWS infrastructure as CDK code (`infra`). It is deployed on AWS, and every push to `main` goes through CI and then deploys itself.
 
 ## Live demo
 
@@ -13,7 +13,7 @@ The app runs on CloudFront, and the API is served from the same domain:
 - App: https://d9tgt1jtfppaj.cloudfront.net
 - Swagger UI: https://d9tgt1jtfppaj.cloudfront.net/api/docs
 
-The payment gateway runs in sandbox mode, so no real money moves. Try it with these cards:
+The payment gateway runs in sandbox mode, so no real money moves. These cards are available for testing:
 
 | Card number            | Result   |
 | ---------------------- | -------- |
@@ -21,7 +21,7 @@ The payment gateway runs in sandbox mode, so no real money moves. Try it with th
 | `4111 1111 1111 1111`  | Declined |
 | Any other valid number | Error    |
 
-Use any future expiry date and any 3-digit CVC.
+Any future expiry date and any 3-digit CVC work.
 
 ## Screenshots
 
@@ -51,7 +51,7 @@ The checkout follows five steps, and each one maps to a route or a dialog:
 4. **Summary**: a bottom sheet over the product page shows the card, the address and the quote from the API: the product, a base fee of COP 3,000, a delivery fee of COP 10,000 and the total. Paying creates the transaction.
 5. **Result** (`/checkout/result/:transactionId`): the page polls the transaction every 2 s while it is `PENDING`. Once it is final, it shows the outcome and goes back to the product after 10 s. If it is still `PENDING` after 60 s, polling stops and a button checks again.
 
-The progress survives a refresh. A Redux listener middleware saves an allow list of checkout fields to `localStorage` (`orby:checkout:v1`): the step, the product, the delivery details, the installments and the card brand with its last 4 digits. On load the data is validated again, because `localStorage` is untrusted input. After a refresh in step 3 the modal opens again with the delivery details filled in. After a refresh in step 4 the shopper goes back to step 3 and types the card again, because the card token lives only in memory. The result page needs no storage, since the transaction id is in the URL.
+The progress survives a refresh. A Redux listener middleware saves an allow list of checkout fields to `localStorage` (`orby:checkout:v1`): the step, the product, the delivery details, the installments and the card brand with its last 4 digits. On load the data is validated again, because `localStorage` is untrusted input. After a refresh in step 3 the modal opens again with the delivery details filled in. After a refresh in step 4 the checkout goes back to step 3 and the card has to be typed again, because the card token lives only in memory. The result page needs no storage, since the transaction id is in the URL.
 
 ## Tech stack and decisions
 
@@ -244,7 +244,7 @@ Every error has the same body. `code` is stable, so clients can branch on it:
 
 Besides the codes in the table, any endpoint can answer 413 `PAYLOAD_TOO_LARGE` (body over 100 kb), 429 `TOO_MANY_REQUESTS` (rate limit) and 500 `INTERNAL_ERROR`. An unexpected error never shows its details.
 
-The full contract is in Swagger UI at https://d9tgt1jtfppaj.cloudfront.net/api/docs. The same OpenAPI document is committed in [`docs/openapi.json`](docs/openapi.json), and you can import it in Postman (Import → File) to get a ready collection. It is generated without a database, from the same function that serves Swagger UI:
+The full contract is in Swagger UI at https://d9tgt1jtfppaj.cloudfront.net/api/docs. The same OpenAPI document is committed in [`docs/openapi.json`](docs/openapi.json), and it can be imported in Postman (Import → File) to get a ready collection. It is generated without a database, from the same function that serves Swagger UI:
 
 ```sh
 npm run openapi:export -w api
@@ -340,7 +340,7 @@ The e2e tests run the real app against PostgreSQL, with the same `configureApp` 
 - The webhook with a valid checksum, a repeated event and a wrong checksum.
 - The health check, the helmet headers and the 429 of the checkout limit.
 
-Run them from the repo root:
+To run them, from the repo root:
 
 ```sh
 npm test                          # unit tests of every workspace
@@ -352,42 +352,42 @@ npm run test:e2e -w api
 
 ## Run it locally
 
-You need Node 24.9 or newer (the version is in `.nvmrc`) and Docker. These are the steps, from the repo root:
+It needs Node 24.9 or newer (the version is in `.nvmrc`) and Docker. These are the steps, from the repo root:
 
-1. Install the dependencies:
+1. To install the dependencies:
 
    ```sh
    npm ci
    ```
 
-2. Start PostgreSQL:
+2. To start PostgreSQL:
 
    ```sh
    docker compose up -d
    ```
 
-3. Create the env files from the examples and fill them in. `DATABASE_URL` uses the credentials of the `db` service in `docker-compose.yml`, and the payment gateway values come from a sandbox account:
+3. The env files come from the examples and are then filled in with the values. `DATABASE_URL` uses the credentials of the `db` service in `docker-compose.yml`, and the payment gateway values come from a sandbox account:
 
    ```sh
    cp apps/api/.env.example apps/api/.env
    cp apps/web/.env.example apps/web/.env.local
    ```
 
-4. Apply the migrations and load the 4 seed products:
+4. To apply the migrations and load the 4 seed products:
 
    ```sh
    npm run db:migrate -w api
    npm run db:seed -w api
    ```
 
-5. Start the API and the web app, each in its own terminal:
+5. To run the API and the web app, each in its own terminal:
 
    ```sh
    npm run start:dev -w api
    npm run dev -w web
    ```
 
-Then open these URLs:
+With that, these URLs are up:
 
 | What       | URL                            |
 | ---------- | ------------------------------ |
@@ -406,7 +406,7 @@ The pipeline has two workflows:
 1. `.github/workflows/ci.yml` runs on every pull request and every push to `main`: lint, unit tests with coverage, the e2e tests against a `postgres:17` service, the three builds and `cdk synth`.
 2. `.github/workflows/deploy.yml` runs after a green CI on `main`. It assumes the `orby-github-deploy` role through OIDC, runs `cdk deploy Orby` (which builds and pushes the API image), uploads the web build to S3 and invalidates CloudFront.
 
-To remove everything, destroy the three stacks:
+To remove everything, the three stacks are destroyed with:
 
 ```sh
 npm run cdk -w infra -- destroy Orby OrbyPaymentGatewaySecret OrbyGithubOidc \
