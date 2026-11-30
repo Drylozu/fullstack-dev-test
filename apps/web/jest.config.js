@@ -1,5 +1,5 @@
 export default {
-  testEnvironment: 'jsdom',
+  testEnvironment: 'jest-fixed-jsdom',
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
   transform: {
     '^.+\\.(t|j)sx?$': [
@@ -21,6 +21,8 @@ export default {
     '!src/main.tsx',
     '!src/**/*.d.ts',
     '!src/test/**',
+    // Mocked in every test because Jest can't parse import.meta.
+    '!src/shared/config/env.ts',
   ],
   coverageThreshold: {
     global: { branches: 80, functions: 80, lines: 80, statements: 80 },
