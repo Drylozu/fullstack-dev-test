@@ -5,9 +5,9 @@ type SeedProduct = Product & { availableUnits: number };
 export const seedProducts: readonly SeedProduct[] = [
   {
     id: 'e631d6e4-920c-4291-a7dd-4ba83b84e6e4',
-    name: 'Portátil ultraligero 14" Ryzen 7',
+    name: 'Portátil ultraligero 14" Intel Core Ultra 7',
     description:
-      'Pantalla IPS de 14" Full HD, procesador AMD Ryzen 7, 16 GB de RAM y SSD de 512 GB. Pesa 1,3 kg y la batería dura hasta 10 horas.',
+      'Pantalla IPS de 14" Full HD, procesador Intel Core Ultra 7, 16 GB de RAM y SSD de 512 GB. Pesa 1,3 kg y la batería dura hasta 10 horas.',
     imageUrl: '/images/products/portatil-ultraligero-14.webp',
     priceInCents: 329_990_000,
     currency: 'COP',
@@ -35,9 +35,9 @@ export const seedProducts: readonly SeedProduct[] = [
   },
   {
     id: '4290ed47-71b0-4904-9550-c4e38b5e49ba',
-    name: 'Teclado mecánico inalámbrico 75%',
+    name: 'Teclado mecánico inalámbrico TKL',
     description:
-      'Teclado mecánico en formato 75% con switches lineales, conexión Bluetooth, 2,4 GHz o cable, y retroiluminación RGB.',
+      'Teclado mecánico en formato TKL (sin pad numérico) con switches lineales, conexión Bluetooth, 2,4 GHz o cable, y retroiluminación RGB.',
     imageUrl: '/images/products/teclado-mecanico-75.webp',
     priceInCents: 38_990_000,
     currency: 'COP',

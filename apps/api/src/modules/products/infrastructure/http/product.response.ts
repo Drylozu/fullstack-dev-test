@@ -5,7 +5,7 @@ export class ProductResponse {
   @ApiProperty({ format: 'uuid', example: 'e631d6e4-920c-4291-a7dd-4ba83b84e6e4' })
   readonly id: string;
 
-  @ApiProperty({ example: 'Portátil ultraligero 14" Ryzen 7' })
+  @ApiProperty({ example: 'Portátil ultraligero 14" Intel Core Ultra 7' })
   readonly name: string;
 
   @ApiProperty()
