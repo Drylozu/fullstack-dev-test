@@ -1,6 +1,6 @@
 # Orby web
 
-React 19 + Vite 8 frontend for the Orby store. It lists the products and shows a detail page with the stock and the buy bar.
+React 19 + Vite 8 frontend for the Orby store. It lists the products and shows a detail page with the stock and the buy bar. The buy bar opens the card payment modal, which tokenizes the card with the payment gateway and collects the delivery details.
 
 ## Run it
 
@@ -14,7 +14,11 @@ The dev server runs on http://localhost:5173 and proxies `/api` to the API on po
 
 ## Configuration
 
-`VITE_API_BASE_URL` sets the API base URL. It defaults to `/api/v1`. See `.env.example`.
+`VITE_API_BASE_URL` sets the API base URL. It defaults to `/api/v1`.
+
+`VITE_PAYMENT_GATEWAY_BASE_URL` and `VITE_PAYMENT_GATEWAY_PUBLIC_KEY` point the browser to the payment gateway. They have no default, and the app doesn't start without them. Put the real values in `.env.local`, which is not committed.
+
+See `.env.example` for every variable.
 
 ## Product images
 
