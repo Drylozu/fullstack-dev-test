@@ -4,12 +4,14 @@ import { http, HttpResponse } from 'msw';
 import {
   acceptanceContractsFixture,
   cardTokenFixture,
+  headphones,
   keyboard,
   laptop,
 } from '../../../../test/fixtures';
 import {
   merchantUrl,
   serverError,
+  stockUrl,
   tokenizeCardUrl,
   unprocessableCard,
 } from '../../../../test/handlers';
@@ -306,7 +308,7 @@ describe('PaymentModal', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });
 
-  it('tokenizes the card, saves the payment details and closes the modal', async () => {
+  it('tokenizes the card, saves the payment details and opens the summary', async () => {
     let releaseToken = () => {};
     const tokenReleased = new Promise<void>((resolve) => (releaseToken = resolve));
     let tokenizeRequestBody: unknown;
@@ -335,7 +337,8 @@ describe('PaymentModal', () => {
 
     releaseToken();
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByRole('dialog', { name: 'Resumen del pago' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Pago con tarjeta' })).not.toBeInTheDocument();
     expect(store.getState().checkout).toEqual({
       step: 'summary',
       productId: keyboard.id,
@@ -349,7 +352,6 @@ describe('PaymentModal', () => {
         personalDataToken: acceptanceContractsFixture.personalDataToken,
       },
     });
-    expect(screen.getByRole('button', { name: payButtonName })).toHaveFocus();
 
     const storedCheckout = window.localStorage.getItem(CHECKOUT_STORAGE_KEY) ?? '';
     expect(storedCheckout).toContain('"lastFour":"4242"');
@@ -367,7 +369,7 @@ describe('PaymentModal', () => {
     await fillValidForm(user);
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await screen.findByRole('dialog', { name: 'Resumen del pago' });
 
     const state = JSON.stringify(store.getState());
     expect(state).not.toContain('4242424242424242');
@@ -452,13 +454,13 @@ describe('PaymentModal', () => {
     expect(screen.getByRole('button', { name: payButtonName })).toHaveFocus();
   });
 
-  it('keeps the delivery for the next time the modal opens', async () => {
+  it('keeps the delivery when the shopper edits the data from the summary', async () => {
     const { user } = await openPaymentModal();
     await fillValidForm(user);
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await screen.findByRole('dialog', { name: 'Resumen del pago' });
 
-    await user.click(screen.getByRole('button', { name: payButtonName }));
+    await user.click(screen.getByRole('button', { name: 'Editar datos' }));
 
     expect(await screen.findByLabelText('Nombre completo')).toHaveValue('Ana Pérez');
     expect(screen.getByLabelText('Cuotas')).toHaveDisplayValue('12 cuotas');
@@ -502,6 +504,35 @@ describe('PaymentModal after a reload', () => {
 
     expect(await screen.findByText('25 disponibles')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stays closed and goes back to idle with the delivery when the product sold out', async () => {
+    storeCheckout({ step: 'payment', productId: headphones.id });
+    const { store } = renderApp(`/products/${headphones.id}`);
+
+    expect(await screen.findByText('Agotado')).toBeInTheDocument();
+    await waitFor(() => expect(store.getState().checkout.step).toBe('idle'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(store.getState().checkout.delivery).toEqual(savedDelivery);
+  });
+
+  it('waits for the stock before opening again', async () => {
+    let releaseStock = () => {};
+    const stockReleased = new Promise<void>((resolve) => (releaseStock = resolve));
+    server.use(
+      http.get(stockUrl, async () => {
+        await stockReleased;
+        return HttpResponse.json({ productId: keyboard.id, availableUnits: 25 });
+      }),
+    );
+    storeCheckout({ step: 'payment' });
+    renderApp(`/products/${keyboard.id}`);
+
+    await screen.findByRole('heading', { level: 1, name: keyboard.name });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    releaseStock();
+    expect(await screen.findByRole('dialog', { name: 'Pago con tarjeta' })).toBeInTheDocument();
   });
 
   it('starts clean when the stored checkout is corrupt', async () => {

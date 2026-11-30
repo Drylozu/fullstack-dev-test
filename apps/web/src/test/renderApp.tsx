@@ -4,9 +4,11 @@ import { MemoryRouter } from 'react-router';
 import { App } from '../app/App';
 import { makeStore } from '../app/store';
 
-export function renderApp(route = '/') {
+type UserEventOptions = Parameters<typeof userEvent.setup>[0];
+
+export function renderApp(route = '/', userEventOptions?: UserEventOptions) {
   const store = makeStore();
-  const user = userEvent.setup();
+  const user = userEvent.setup(userEventOptions);
   const view = render(
     <MemoryRouter initialEntries={[route]}>
       <App store={store} />
