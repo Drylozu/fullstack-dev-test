@@ -9,6 +9,8 @@ const CDK_BOOTSTRAP_QUALIFIER = 'hnb659fds';
 
 export type GithubOidcStackProps = StackProps & {
   githubRepository: string;
+  // The start of the token's sub claim, before ":ref:...", as GitHub's OIDC customization reports it.
+  githubOidcSubjectPrefix: string;
   // An account holds one provider per URL, so an existing one is reused instead of created.
   existingProviderArn?: string;
 };
@@ -33,7 +35,7 @@ export class GithubOidcStack extends Stack {
       assumedBy: new iam.WebIdentityPrincipal(providerArn, {
         StringEquals: {
           [`${GITHUB_OIDC_HOST}:aud`]: 'sts.amazonaws.com',
-          [`${GITHUB_OIDC_HOST}:sub`]: `repo:${props.githubRepository}:ref:refs/heads/main`,
+          [`${GITHUB_OIDC_HOST}:sub`]: `${props.githubOidcSubjectPrefix}:ref:refs/heads/main`,
         },
       }),
     });

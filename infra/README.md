@@ -59,11 +59,12 @@ flowchart LR
 
 ### CDK context
 
-| Key                     | Where                    | Meaning                                                                                                                       |
-| ----------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `githubRepository`      | `cdk.json`               | `owner/name` of the repository that may deploy.                                                                               |
-| `paymentGatewayBaseUrl` | `-c` on the command line | The payment gateway API URL. Its origin goes into the CSP `connect-src`. The `Orby` stack is only synthesized when it is set. |
-| `githubOidcProviderArn` | `-c`, optional           | ARN of an OIDC provider for GitHub that already exists in the account. An account can only have one per URL.                  |
+| Key                       | Where                    | Meaning                                                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `githubRepository`        | `cdk.json`               | `owner/name` of the repository that may deploy.                                                                                                                                                                                                         |
+| `githubOidcSubjectPrefix` | `cdk.json`               | Start of the OIDC `sub` claim GitHub sends for this repo. This repo uses immutable subjects (`repo:<owner>@<owner id>/<name>@<repo id>`); `gh api repos/<owner>/<name>/actions/oidc/customization/sub` shows it. Defaults to `repo:<githubRepository>`. |
+| `paymentGatewayBaseUrl`   | `-c` on the command line | The payment gateway API URL. Its origin goes into the CSP `connect-src`. The `Orby` stack is only synthesized when it is set.                                                                                                                           |
+| `githubOidcProviderArn`   | `-c`, optional           | ARN of an OIDC provider for GitHub that already exists in the account. An account can only have one per URL.                                                                                                                                            |
 
 ### Outputs of `Orby`
 

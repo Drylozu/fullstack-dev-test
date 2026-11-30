@@ -27,9 +27,21 @@ describe('readConfig', () => {
 
     expect(readConfig(app)).toEqual({
       githubRepository: 'owner/repo',
+      githubOidcSubjectPrefix: 'repo:owner/repo',
       githubOidcProviderArn: undefined,
       paymentGatewayOrigin: 'https://gateway.example.com',
     });
+  });
+
+  it('should take the immutable OIDC subject prefix when it is set', () => {
+    const app = new App({
+      context: {
+        githubRepository: 'owner/repo',
+        githubOidcSubjectPrefix: 'repo:owner@111/repo@222',
+      },
+    });
+
+    expect(readConfig(app).githubOidcSubjectPrefix).toBe('repo:owner@111/repo@222');
   });
 
   it('should fail without the GitHub repository', () => {
