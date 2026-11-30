@@ -12,5 +12,7 @@ import { DrizzleProductRepository } from './infrastructure/persistence/drizzle-p
     GetProductUseCase,
     ListProductsUseCase,
   ],
+  // The transactions module reads the product it charges for.
+  exports: [ProductRepository],
 })
 export class ProductsModule {}

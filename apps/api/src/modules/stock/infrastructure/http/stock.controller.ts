@@ -12,6 +12,7 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiErrorResponse } from '../../../../shared/http/api-error';
 import { GetStockUseCase } from '../../application/get-stock.use-case';
 import { Err } from '../../../../shared/result';
 import { StockResponse } from './stock.response';
@@ -23,8 +24,11 @@ export class StockController {
 
   @Get(':productId')
   @ApiOkResponse({ type: StockResponse })
-  @ApiBadRequestResponse({ description: 'The product id is not a UUID' })
-  @ApiNotFoundResponse({ description: 'No stock exists for this product' })
+  @ApiBadRequestResponse({ type: ApiErrorResponse, description: 'The product id is not a UUID' })
+  @ApiNotFoundResponse({
+    type: ApiErrorResponse,
+    description: 'No stock exists for this product',
+  })
   async findOne(@Param('productId', ParseUUIDPipe) productId: string): Promise<StockResponse> {
     const result = await this.getStock.execute(productId);
     if (!result.ok) {
@@ -43,7 +47,10 @@ type ErrorOf<Outcome> = Outcome extends Err<infer Error> ? Error : never;
 function toHttpException(error: StockError): HttpException {
   switch (error.type) {
     case 'STOCK_NOT_FOUND':
-      return new NotFoundException(`Stock for product ${error.productId} not found`);
+      return new NotFoundException({
+        code: error.type,
+        message: `Stock for product ${error.productId} not found`,
+      });
     default: {
       // Fails to compile when an error type has no case above.
       const unhandledType: never = error.type;

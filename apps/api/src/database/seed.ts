@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { PgColumn } from 'drizzle-orm/pg-core';
 import { Pool } from 'pg';
-import { validateEnvironment } from '../config/environment';
+import { validateDatabaseEnvironment } from '../config/environment';
 import { productsTable } from '../modules/products/infrastructure/persistence/product.schema';
 import { stockTable } from '../modules/stock/infrastructure/persistence/stock.schema';
 import { seedProducts } from './seed-data';
@@ -10,7 +10,7 @@ import { seedProducts } from './seed-data';
 const excluded = (column: PgColumn) => sql.raw(`excluded.${column.name}`);
 
 async function seed(): Promise<void> {
-  const { DATABASE_URL } = validateEnvironment(process.env);
+  const { DATABASE_URL } = validateDatabaseEnvironment(process.env);
   const pool = new Pool({ connectionString: DATABASE_URL });
   const database = drizzle({ client: pool });
 

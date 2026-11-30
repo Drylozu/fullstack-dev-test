@@ -7,7 +7,7 @@ import { DrizzleStockRepository } from './infrastructure/persistence/drizzle-sto
 @Module({
   controllers: [StockController],
   providers: [{ provide: StockRepository, useClass: DrizzleStockRepository }, GetStockUseCase],
-  // The future transactions module reserves and releases units during checkout.
+  // The transactions module reserves and releases units during checkout.
   exports: [StockRepository],
 })
 export class StockModule {}
