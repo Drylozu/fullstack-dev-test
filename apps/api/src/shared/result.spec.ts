@@ -31,7 +31,7 @@ describe('Result', () => {
     expect(chainedResult).toEqual(ok(10));
   });
 
-  it('should chain error results', () => {
+  it('should switch to the error track when the next step fails', () => {
     const result = ok(5);
     const chainedResult = andThen(result, (_value) => err('error'));
     expect(chainedResult).toEqual(err('error'));

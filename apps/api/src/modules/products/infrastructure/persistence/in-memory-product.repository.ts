@@ -11,7 +11,7 @@ export class InMemoryProductRepository extends ProductRepository {
   }
 
   async findById(productId: string): Promise<Product | null> {
-    const product = this.products.find((p) => p.id === productId);
-    return product || null;
+    const product = this.products.find((product) => product.id === productId);
+    return product ?? null;
   }
 }
