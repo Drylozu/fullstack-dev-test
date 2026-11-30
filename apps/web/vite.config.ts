@@ -6,4 +6,9 @@ export default defineConfig({
   plugins: [react()],
   // Keeps the cache in the root node_modules so the workspace has no node_modules of its own.
   cacheDir: '../../node_modules/.vite/web',
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
 });

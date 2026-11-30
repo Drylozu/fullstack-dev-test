@@ -1,0 +1,26 @@
+.header {
+  padding-block: var(--space-4);
+  background-color: var(--color-surface);
+}
+
+.storeName {
+  color: var(--color-brand-strong);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.storeTagline {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.main {
+  padding-block: var(--space-6) var(--space-12);
+}
+
+.title {
+  margin-block-end: var(--space-4);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}

@@ -1,10 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
-import App from './App.tsx';
+import { BrowserRouter } from 'react-router';
+import { App } from './app/App';
+import { makeStore } from './app/store';
+import './styles/tokens.css';
+import './styles/global.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <App store={makeStore()} />
+    </BrowserRouter>
   </StrictMode>,
 );
