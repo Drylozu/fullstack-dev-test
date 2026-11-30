@@ -3,10 +3,14 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { GithubOidcStack } from '../lib/github-oidc-stack';
 
 const env = { account: '123456789012', region: 'us-east-2' };
+const repository = {
+  githubRepository: 'owner/repo',
+  githubOidcSubjectPrefix: 'repo:owner@111/repo@222',
+};
 
 describe('GithubOidcStack', () => {
   it('should let only the main branch of the repository assume the deploy role', () => {
-    const stack = new GithubOidcStack(new App(), 'Oidc', { env, githubRepository: 'owner/repo' });
+    const stack = new GithubOidcStack(new App(), 'Oidc', { env, ...repository });
     const template = Template.fromStack(stack);
 
     template.resourceCountIs('AWS::IAM::OIDCProvider', 1);
@@ -19,7 +23,8 @@ describe('GithubOidcStack', () => {
             Condition: {
               StringEquals: {
                 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-                'token.actions.githubusercontent.com:sub': 'repo:owner/repo:ref:refs/heads/main',
+                'token.actions.githubusercontent.com:sub':
+                  'repo:owner@111/repo@222:ref:refs/heads/main',
               },
             },
           },
@@ -29,7 +34,7 @@ describe('GithubOidcStack', () => {
   });
 
   it('should only allow assuming the CDK bootstrap roles', () => {
-    const stack = new GithubOidcStack(new App(), 'Oidc', { env, githubRepository: 'owner/repo' });
+    const stack = new GithubOidcStack(new App(), 'Oidc', { env, ...repository });
     const policies = Template.fromStack(stack).findResources('AWS::IAM::Policy');
     const statements = Object.values(policies).flatMap(
       (policy) => stack.resolve(policy.Properties.PolicyDocument.Statement) as unknown[],
@@ -58,7 +63,7 @@ describe('GithubOidcStack', () => {
       'arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com';
     const stack = new GithubOidcStack(new App(), 'Oidc', {
       env,
-      githubRepository: 'owner/repo',
+      ...repository,
       existingProviderArn,
     });
     const template = Template.fromStack(stack);

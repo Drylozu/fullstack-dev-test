@@ -5,14 +5,19 @@ export const DEPLOY_ROLE_NAME = 'orby-github-deploy';
 
 export type OrbyConfig = {
   githubRepository: string;
+  githubOidcSubjectPrefix: string;
   githubOidcProviderArn: string | undefined;
   paymentGatewayOrigin: string | undefined;
 };
 
 // The payment gateway URL comes from the command line (-c paymentGatewayBaseUrl=...) so it is never written in the repo.
 export function readConfig(app: App): OrbyConfig {
+  const githubRepository = requiredContext(app, 'githubRepository');
   return {
-    githubRepository: requiredContext(app, 'githubRepository'),
+    githubRepository,
+    // Repos with immutable OIDC subjects send repo:<owner>@<owner id>/<name>@<repo id> instead.
+    githubOidcSubjectPrefix:
+      optionalContext(app, 'githubOidcSubjectPrefix') ?? `repo:${githubRepository}`,
     githubOidcProviderArn: optionalContext(app, 'githubOidcProviderArn'),
     paymentGatewayOrigin: toHttpsOrigin(optionalContext(app, 'paymentGatewayBaseUrl')),
   };

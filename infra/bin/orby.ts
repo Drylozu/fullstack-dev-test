@@ -11,6 +11,7 @@ const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: REGION };
 new GithubOidcStack(app, 'OrbyGithubOidc', {
   env,
   githubRepository: config.githubRepository,
+  githubOidcSubjectPrefix: config.githubOidcSubjectPrefix,
   existingProviderArn: config.githubOidcProviderArn,
 });
 

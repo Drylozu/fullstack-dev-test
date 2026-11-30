@@ -2,6 +2,7 @@
   "app": "npx tsx bin/orby.ts",
   "context": {
     "githubRepository": "Drylozu/fullstack-dev-test",
+    "githubOidcSubjectPrefix": "repo:Drylozu@35281350/fullstack-dev-test@1477404934",
     "@aws-cdk/aws-signer:signingProfileNamePassedToCfn": true,
     "@aws-cdk/aws-ecs-patterns:secGroupsDisablesImplicitOpenListener": true,
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
