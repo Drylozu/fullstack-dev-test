@@ -16,8 +16,11 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { ApiErrorResponse } from '../../../../shared/http/api-error';
+import { CHECKOUT_RATE_LIMIT } from '../../../../shared/http/rate-limit';
 import { CreateTransactionUseCase } from '../../application/create-transaction.use-case';
 import { GetTransactionUseCase } from '../../application/get-transaction.use-case';
 import { createTransactionRequestSchema } from './create-transaction.request';
@@ -35,6 +38,7 @@ export class TransactionsController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @Throttle(CHECKOUT_RATE_LIMIT)
   @ApiOperation({
     summary: 'Reserve the units and charge the card',
     description:
@@ -48,6 +52,10 @@ export class TransactionsController {
   })
   @ApiNotFoundResponse({ type: ApiErrorResponse, description: 'PRODUCT_NOT_FOUND' })
   @ApiConflictResponse({ type: ApiErrorResponse, description: 'OUT_OF_STOCK' })
+  @ApiTooManyRequestsResponse({
+    type: ApiErrorResponse,
+    description: `TOO_MANY_REQUESTS: more than ${CHECKOUT_RATE_LIMIT.default.limit} attempts in a minute from the same client`,
+  })
   async create(
     @Body({ schema: createTransactionRequestSchema }) body: CreateTransactionRequest,
   ): Promise<TransactionResponse> {
