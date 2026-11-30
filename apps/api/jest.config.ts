@@ -4,10 +4,7 @@ import ts from 'typescript';
 
 // Path aliases (e.g. the ones added by `nest g library`) live in tsconfig.json,
 // so they are read from there instead of being duplicated here.
-const { config: tsconfig } = ts.readConfigFile(
-  './tsconfig.json',
-  ts.sys.readFile,
-);
+const { config: tsconfig } = ts.readConfigFile('./tsconfig.json', ts.sys.readFile);
 const paths = tsconfig?.compilerOptions?.paths ?? {};
 
 const config: Config = {
@@ -26,6 +23,12 @@ const config: Config = {
     // Bootstrap and module wiring hold no logic and only run in e2e tests.
     '!src/main.ts',
     '!**/*.module.ts',
+    // Table definitions only run against Postgres, so the e2e tests cover them.
+    '!src/modules/*/infrastructure/persistence/*.schema.ts',
+    // Runs Drizzle queries against Postgres and is covered by the e2e tests.
+    '!src/modules/products/infrastructure/persistence/drizzle-product.repository.ts',
+    // Pool wiring and the seed script need a real database, covered by the e2e tests.
+    '!src/database/**',
   ],
   coverageDirectory: './coverage',
   coverageThreshold: {

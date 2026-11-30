@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+      POSTGRES_DB: checkout
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres 18+ images keep data in a versioned subfolder, so the volume mounts one level up.
+      - db-data:/var/lib/postgresql
+volumes:
+  db-data:
