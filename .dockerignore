@@ -1,0 +1,11 @@
+# Allow list for the API image, built from the repo root because the lockfile lives there.
+*
+!package.json
+!package-lock.json
+!apps/web/package.json
+!apps/api/
+apps/api/**/node_modules
+apps/api/dist
+apps/api/coverage
+apps/api/**/*.tsbuildinfo
+apps/api/**/.env*
