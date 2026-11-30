@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { count, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
-import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 import { DATABASE, Database } from '../src/database/database';
 import { seedProducts } from '../src/database/seed-data';
 import { customersTable } from '../src/modules/customers/infrastructure/persistence/customer.schema';
@@ -25,7 +26,7 @@ const INITIAL_UNITS = 10;
 const PRICE_IN_CENTS = 15_000_000;
 
 describe('Transactions (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let database: Database;
   const paymentGateway = new FakePaymentGateway();
   // Its own product and customer, so the purchases never change the seeded stock.
@@ -74,10 +75,13 @@ describe('Transactions (e2e)', () => {
     const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PaymentGateway)
       .useValue(paymentGateway)
+      // This suite creates more transactions than the checkout limit; http.e2e-spec.ts covers it.
+      .overrideProvider(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api/v1');
+    app = moduleFixture.createNestApplication<NestExpressApplication>();
+    configureApp(app);
     await app.init();
 
     database = app.get<Database>(DATABASE);

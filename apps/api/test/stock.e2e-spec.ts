@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 import { DATABASE, Database } from '../src/database/database';
 import { seedProducts } from '../src/database/seed-data';
 import { productsTable } from '../src/modules/products/infrastructure/persistence/product.schema';
@@ -15,7 +15,7 @@ import { aQuantity } from '../src/modules/stock/testing/quantity.helper';
 const CONCURRENT_RESERVATIONS = 5;
 
 describe('Stock (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let database: Database;
   let stockRepository: StockRepository;
   // Its own product, so the reservations never change the seeded stock.
@@ -32,8 +32,8 @@ describe('Stock (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({ imports: [AppModule] }).compile();
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api/v1');
+    app = moduleFixture.createNestApplication<NestExpressApplication>();
+    configureApp(app);
     await app.init();
 
     database = app.get<Database>(DATABASE);
