@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm workspaces with two apps under `apps/`:
 
 - `apps/api`: NestJS 12 backend (CommonJS, TypeScript, `nodenext` resolution). Listens on `PORT`, 3000 by default. Routes live under `/api/v1`, and Swagger UI is at `/api/docs`. Postgres runs from the root `docker-compose.yml` and is reached through Drizzle ORM with `pg`. `@nestjs/config` validates `PORT` and `DATABASE_URL` on startup (`src/config/environment.ts`), so the app doesn't start without `DATABASE_URL`. `apps/api/CLAUDE.md` loads `apps/api/AGENTS.md`, which covers Nest 12 specifics and first-party packages. Read it before adding backend dependencies.
-- `apps/web`: React 19 + Vite 8 frontend (ESM). The dev server runs on port 5173. Redux Toolkit and react-redux are installed, but no store is wired up yet.
+- `apps/web`: React 19 + Vite 8 frontend (ESM) for the Orby store. The dev server runs on port 5173. It uses Redux Toolkit with RTK Query for data and React Router in declarative mode only (`BrowserRouter`, `Routes`, `Route`, `Link`).
 
-The web app doesn't call the API yet, and Vite has no proxy configured.
+The Vite dev server proxies `/api` to `http://localhost:3000`. The web app reads its API base URL from `VITE_API_BASE_URL` (default `/api/v1`), and `apps/web/src/shared/config/env.ts` is the only file that touches `import.meta.env`.
 
 Dependencies install only into the root `node_modules`. Workspaces have none of their own, which is why `apps/web/vite.config.ts` points `cacheDir` there. Add packages from the root with `npm install <pkg> -w api` or `-w web`. New install scripts must be allowed in `allowScripts` in the root `package.json`.
 
@@ -29,7 +29,7 @@ Run everything from the repo root.
 | Seed products and stock (idempotent) | `npm run db:seed -w api` |
 | API e2e tests | `npm run test:e2e -w api` |
 | One test file | `npm test -w api -- src/modules/products/testing/products.controller.spec.ts` |
-| One test by name | `npm test -w web -- src/App.test.tsx -t "renders the heading"` |
+| One test by name | `npm test -w web -- src/features/products/pages/ProductListPage.test.tsx -t "opens the product detail page"` |
 | Lint | `npm run lint --workspaces` (or `-w api` / `-w web`) |
 | Format | `npm run format --workspaces` (or `-w api` / `-w web`) |
 | Build and typecheck | `npm run build -w api`, `npm run build -w web` (`tsc -b && vite build`) |
@@ -43,7 +43,7 @@ Jest is the only test runner. Don't add Vitest, even though the web app uses Vit
 Coverage must stay above 80% in both apps; test:cov fails below that.
 
 - API: unit tests are `*.spec.ts` files run by ts-jest in a node environment. Shared code keeps its spec next to it (`src/shared/result.spec.ts`). Feature modules keep their specs and test builders (such as `aProduct()`) in `src/modules/<module>/testing/`, and test use cases against the in-memory repositories in `infrastructure/persistence/` instead of mocks. E2E tests live in `apps/api/test/*.e2e-spec.ts`, use their own config (`test/jest-e2e.json`) and run against the Docker database. Before running them, start Postgres (`docker compose up -d db`), apply the migrations (`npm run db:migrate -w api`) and run the seed (`npm run db:seed -w api`), because they assert on the seeded products. `test/jest-e2e.json` runs the e2e files one at a time, because they share the database and `stock.e2e-spec.ts` adds a product of its own while it runs. `jest.config.ts` leaves the Drizzle schemas, the Drizzle repositories (`drizzle-product.repository.ts`, `drizzle-stock.repository.ts`) and `src/database/` out of unit coverage, since only the e2e tests reach them. Path aliases are read from `tsconfig.json` by `jest.config.ts`, so they aren't duplicated.
-- Web: tests sit next to the code as `*.test.tsx` (@swc/jest, jsdom, Testing Library). `src/test/setup.ts` loads jest-dom matchers. CSS imports map to `identity-obj-proxy`, and image imports map to `__mocks__/fileMock.cjs`.
+- Web: tests sit next to the code as `*.test.tsx` (@swc/jest, `jest-fixed-jsdom`, Testing Library). The scripts also set `NODE_OPTIONS=--experimental-vm-modules`, so Jest loads ESM-only packages (msw, react-router) with native `require(esm)` instead of transforming `node_modules`. `src/test/setup.ts` loads jest-dom matchers, mocks `shared/config/env.ts` with an absolute API URL and starts the MSW server. Handlers and typed fixtures live in `src/test/`, and `renderApp(route)` mounts the app with a new store and a `MemoryRouter`. Tests find elements by their UI text, so a copy change breaks them on purpose. CSS imports map to `identity-obj-proxy`, and image imports map to `__mocks__/fileMock.cjs`.
 
 ## Backend architecture
 
@@ -71,6 +71,27 @@ src/modules/products/
 - Persistence adapters stay thin: they run queries and convert rows with a pure mapper (`product.mapper.ts`) that has its own unit test.
 - Each table's Drizzle schema sits in the `infrastructure/persistence/` folder of the module that owns it (`*.schema.ts`). `drizzle.config.ts` picks them up with a glob, and migrations are generated into `apps/api/drizzle/` and committed.
 - `src/database/` holds the global `DatabaseModule`, which provides the Drizzle client under the `DATABASE` token and closes the pool on shutdown, plus the seed script and its data.
+
+## Frontend architecture
+
+```
+apps/web/src/
+├── app/            # store.ts (makeStore and typed hooks), router.tsx, App.tsx
+├── features/<feature>/
+│   ├── api/        # RTK Query slice and its response types
+│   ├── components/ # Components that only this feature uses
+│   └── pages/      # One component per route
+├── shared/
+│   ├── config/     # env.ts
+│   ├── lib/        # Pure helpers (formatPrice, buildImageSources)
+│   └── ui/         # Generic components (Button, Container, ErrorMessage, Skeleton)
+├── styles/         # tokens.css and global.css
+└── test/           # MSW server, handlers, fixtures and renderApp
+```
+
+- Styles are CSS Modules. They use only the custom properties in `src/styles/tokens.css`: no literal colors, sizes or spacing. If a token is missing, ask for it instead of inventing a value in a component.
+- Layouts are mobile first and must not overflow horizontally at 375 px. Transitions sit inside `@media (prefers-reduced-motion: no-preference)`.
+- UI text is Spanish with tuteo, short and literal, without exclamation marks or emojis. Text lives in the component that uses it unless several places repeat it.
 
 ## Code style
 
