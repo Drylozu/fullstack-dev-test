@@ -1,0 +1,866 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DATABASE_UNREACHABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness and database check used by the load balancer",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "operationId": "ProductsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "operationId": "ProductsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No product has this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "products"
+        ]
+      }
+    },
+    "/api/v1/stock": {
+      "get": {
+        "operationId": "StockController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockResponse"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/api/v1/stock/{productId}": {
+      "get": {
+        "operationId": "StockController_findOne",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The product id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No stock exists for this product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "stock"
+        ]
+      }
+    },
+    "/api/v1/checkout/quote": {
+      "get": {
+        "operationId": "CheckoutController_quote",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+            }
+          },
+          {
+            "name": "quantity",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR for a bad query, INVALID_QUANTITY for a quantity out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PRODUCT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Price a purchase before paying: product amount, fees and total",
+        "tags": [
+          "checkout"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "post": {
+        "description": "Answers with the transaction in its current status. PENDING means the payment gateway has not decided yet: poll GET /transactions/{id} until the status is final.",
+        "operationId": "TransactionsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "example": 1
+                  },
+                  "customer": {
+                    "type": "object",
+                    "properties": {
+                      "fullName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "example": "Ana Gómez"
+                      },
+                      "email": {
+                        "example": "ana@example.com",
+                        "type": "string",
+                        "maxLength": 254
+                      },
+                      "phone": {
+                        "type": "string",
+                        "pattern": "^3\\d{9}$",
+                        "example": "3001234567"
+                      }
+                    },
+                    "required": [
+                      "fullName",
+                      "email",
+                      "phone"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "delivery": {
+                    "type": "object",
+                    "properties": {
+                      "address": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "example": "Calle 10 # 20-30, apto 501"
+                      },
+                      "city": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "example": "Medellín"
+                      },
+                      "department": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "example": "Antioquia"
+                      }
+                    },
+                    "required": [
+                      "address",
+                      "city",
+                      "department"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "payment": {
+                    "type": "object",
+                    "properties": {
+                      "cardToken": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "Card token the web app got from the payment gateway",
+                        "example": "tok_test_12345_abcdef"
+                      },
+                      "installments": {
+                        "type": "number",
+                        "enum": [
+                          1,
+                          2,
+                          3,
+                          6,
+                          12,
+                          24,
+                          36
+                        ],
+                        "example": 1
+                      },
+                      "cardBrand": {
+                        "type": "string",
+                        "enum": [
+                          "visa",
+                          "mastercard"
+                        ],
+                        "example": "visa"
+                      },
+                      "cardLastFour": {
+                        "type": "string",
+                        "pattern": "^\\d{4}$",
+                        "example": "4242"
+                      },
+                      "acceptanceToken": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000,
+                        "description": "Token of the terms the customer accepted in the payment gateway",
+                        "example": "eyJhbGciOiJIUzI1NiJ9.terms"
+                      },
+                      "acceptPersonalAuth": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000,
+                        "description": "Token of the personal data authorization the customer accepted",
+                        "example": "eyJhbGciOiJIUzI1NiJ9.personal-data"
+                      }
+                    },
+                    "required": [
+                      "cardToken",
+                      "installments",
+                      "cardBrand",
+                      "cardLastFour",
+                      "acceptanceToken",
+                      "acceptPersonalAuth"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "productId",
+                  "quantity",
+                  "customer",
+                  "delivery",
+                  "payment"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR for a bad body, INVALID_QUANTITY for a quantity out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PRODUCT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OUT_OF_STOCK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: more than 10 attempts in a minute from the same client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reserve the units and charge the card",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{id}": {
+      "get": {
+        "description": "While it is PENDING, asks the payment gateway for news before answering.",
+        "operationId": "TransactionsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TRANSACTION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read a transaction",
+        "tags": [
+          "transactions"
+        ]
+      }
+    },
+    "/api/v1/payment-gateway/events": {
+      "post": {
+        "description": "Idempotent: an event for a transaction that is already final, or for an unknown reference, is acknowledged with 200 and changes nothing.",
+        "operationId": "PaymentEventsController_receive",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "example": {
+                  "event": "transaction.updated",
+                  "data": {
+                    "transaction": {
+                      "id": "15113-1732978800-12345",
+                      "reference": "ORBY-9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a",
+                      "status": "APPROVED",
+                      "amount_in_cents": 331290000
+                    }
+                  },
+                  "signature": {
+                    "properties": [
+                      "transaction.id",
+                      "transaction.status",
+                      "transaction.amount_in_cents"
+                    ],
+                    "checksum": "3476dda50f64cd7cbd160689640506fea4b8d5c6fb3b3a0d0c3b1b8f1e9f7a10"
+                  },
+                  "timestamp": 1732978800
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The event was verified and acknowledged"
+          },
+          "401": {
+            "description": "INVALID_EVENT_SIGNATURE: the checksum is wrong or the body cannot be checked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Webhook the payment gateway calls when a transaction changes",
+        "tags": [
+          "payment gateway"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Checkout API",
+    "description": "",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 404
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code clients can branch on",
+            "example": "NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "example": "Product e631d6e4-920c-4291-a7dd-4ba83b84e6e4 not found"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message"
+        ]
+      },
+      "ProductResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+          },
+          "name": {
+            "type": "string",
+            "example": "Portátil ultraligero 14\" Intel Core Ultra 7"
+          },
+          "description": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "/images/products/portatil-ultraligero-14.webp"
+          },
+          "priceInCents": {
+            "type": "number",
+            "description": "Price in cents of the currency",
+            "example": 329990000
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "COP"
+            ],
+            "example": "COP"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "imageUrl",
+          "priceInCents",
+          "currency"
+        ]
+      },
+      "StockResponse": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+          },
+          "availableUnits": {
+            "type": "number",
+            "minimum": 0,
+            "example": 12
+          }
+        },
+        "required": [
+          "productId",
+          "availableUnits"
+        ]
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "example": 1
+          },
+          "productAmountInCents": {
+            "type": "number",
+            "description": "Unit price times quantity, in cents",
+            "example": 329990000
+          },
+          "baseFeeInCents": {
+            "type": "number",
+            "description": "Fixed fee per order, in cents",
+            "example": 300000
+          },
+          "deliveryFeeInCents": {
+            "type": "number",
+            "description": "Fixed delivery fee per order, in cents",
+            "example": 1000000
+          },
+          "totalInCents": {
+            "type": "number",
+            "example": 331290000
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "COP"
+            ],
+            "example": "COP"
+          }
+        },
+        "required": [
+          "productId",
+          "quantity",
+          "productAmountInCents",
+          "baseFeeInCents",
+          "deliveryFeeInCents",
+          "totalInCents",
+          "currency"
+        ]
+      },
+      "TransactionDeliveryResponse": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Ana Gómez"
+          },
+          "address": {
+            "type": "string",
+            "example": "Calle 10 # 20-30, apto 501"
+          },
+          "city": {
+            "type": "string",
+            "example": "Medellín"
+          },
+          "department": {
+            "type": "string",
+            "example": "Antioquia"
+          }
+        },
+        "required": [
+          "fullName",
+          "address",
+          "city",
+          "department"
+        ]
+      },
+      "TransactionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+          },
+          "reference": {
+            "type": "string",
+            "example": "ORBY-9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "DECLINED",
+              "VOIDED",
+              "ERROR"
+            ],
+            "example": "APPROVED"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "e631d6e4-920c-4291-a7dd-4ba83b84e6e4"
+          },
+          "productName": {
+            "type": "string",
+            "description": "Product name when it was bought",
+            "example": "Portátil ultraligero 14\" Intel Core Ultra 7"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "example": 1
+          },
+          "productAmountInCents": {
+            "type": "number",
+            "example": 329990000
+          },
+          "baseFeeInCents": {
+            "type": "number",
+            "example": 300000
+          },
+          "deliveryFeeInCents": {
+            "type": "number",
+            "example": 1000000
+          },
+          "totalInCents": {
+            "type": "number",
+            "example": 331290000
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "COP"
+            ],
+            "example": "COP"
+          },
+          "installments": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              6,
+              12,
+              24,
+              36
+            ],
+            "example": 1
+          },
+          "cardBrand": {
+            "type": "string",
+            "enum": [
+              "visa",
+              "mastercard"
+            ],
+            "example": "visa"
+          },
+          "cardLastFour": {
+            "type": "string",
+            "example": "4242"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/TransactionDeliveryResponse"
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-11-30T15:04:05.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "productId",
+          "productName",
+          "quantity",
+          "productAmountInCents",
+          "baseFeeInCents",
+          "deliveryFeeInCents",
+          "totalInCents",
+          "currency",
+          "installments",
+          "cardBrand",
+          "cardLastFour",
+          "delivery",
+          "createdAt"
+        ]
+      }
+    }
+  }
+}

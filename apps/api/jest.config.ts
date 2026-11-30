@@ -20,8 +20,9 @@ const config: Config = {
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',
     'apps/**/*.(t|j)s',
-    // Bootstrap and module wiring hold no logic and only run in e2e tests.
+    // Bootstrap scripts and module wiring hold no logic and only run in e2e tests or by hand.
     '!src/main.ts',
+    '!src/openapi-export*.ts',
     '!**/*.module.ts',
     // Table definitions only run against Postgres, so the e2e tests cover them.
     '!src/modules/*/infrastructure/persistence/*.schema.ts',
